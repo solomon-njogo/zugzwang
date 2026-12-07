@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -8,28 +8,20 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = "zugzwang-install-dismissed";
+const emptySubscribe = () => () => {};
 
 export function InstallPrompt() {
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const [promptEvent, setPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [standalone, setStandalone] = useState(true);
-  const [ios, setIos] = useState(false);
-  const [dismissed, setDismissed] = useState(true);
+  const [dismissedManually, setDismissedManually] = useState(false);
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    const media = window.matchMedia("(display-mode: standalone)");
-    const isStandalone =
-      media.matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
-    setStandalone(isStandalone);
-    setIos(
-      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
-    );
-    setDismissed(sessionStorage.getItem(DISMISS_KEY) === "1");
-
     const onPrompt = (event: Event) => {
       event.preventDefault();
       setPromptEvent(event as BeforeInstallPromptEvent);
@@ -47,6 +39,18 @@ export function InstallPrompt() {
     };
   }, []);
 
+  if (!hydrated) return null;
+
+  const media = window.matchMedia("(display-mode: standalone)");
+  const standalone =
+    media.matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const ios =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const dismissed =
+    dismissedManually || sessionStorage.getItem(DISMISS_KEY) === "1";
+
   if (standalone || installed || dismissed) return null;
 
   async function install() {
@@ -59,7 +63,7 @@ export function InstallPrompt() {
 
   function dismiss() {
     sessionStorage.setItem(DISMISS_KEY, "1");
-    setDismissed(true);
+    setDismissedManually(true);
   }
 
   return (
