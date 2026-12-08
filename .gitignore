@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+**/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -13,12 +14,24 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# monorepo / build outputs
+/.turbo
+**/.turbo
+**/dist
+**/build
+**/out
 
-# production
-/build
+# next.js
+**/.next/
+
+# expo
+**/.expo/
+apps/mobile/dist-verify
+
+# local database & runtime data
+apps/api/data/*.sqlite*
+*.sqlite
+*.sqlite-*
 
 # misc
 .DS_Store
