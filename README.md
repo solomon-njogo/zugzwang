@@ -1,46 +1,64 @@
-# ♟️ ZugZwang
+# ZugZwang
 
 > **Don't just count blunders—diagnose them.**
 
-Most chess analysis tools tell you *that* you made a mistake. **ZugZwang** is a TypeScript diagnostic pipeline that parses your Chess.com game archives, runs Stockfish evaluations, and classifies the **root cause** behind your dropped rating points:
+**ZugZwang** is a chess diagnostic platform that syncs your public Chess.com archive, evaluates moves with Stockfish, and pinpoints the repeating root causes behind dropped rating points across a **Next.js website**, an **Expo mobile app**, and a **singular backend**:
 
-- ⏱️ **Time Management Leaks:** Detects time scrambles (<20s) and impulsive blitz moves (<2s in complex positions).
-- 📖 **Opening Preparation Gaps:** Flags early departures from book lines that collapse before move 10.
-- 🎯 **Tactical Blind Spots:** Identifies undefended hanging pieces and unprovoked material drops.
-- ♟️ **Endgame Conversions:** Isolates technical breakdowns when piece counts drop.
+- **Time Management Leaks:** Flags timeout losses and severe clock scrambles (`<10%` remaining vs opponent `>=30%`).
+- **Opening Preparation Gaps:** Tracks opening win/loss/draw records (`>=5` games) and early theoretical breakdowns.
+- **Tactical Blind Spots & Hung Pieces:** Identifies piece types most often dropped to mistakes (`100-299 cp`) and blunders (`>=300 cp`), excluding sound sacrifices.
+- **Piece Reliance:** Surfaces middlegame over-reliance when a single piece accounts for `>=40%` of non-pawn moves across `>=30%` of games.
+- **Phase & Color Splits:** Separates opening, middlegame, and endgame error rates alongside White vs. Black performance.
 
-## Getting Started
+## Monorepo Layout
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+zugzwang/
+├── apps/
+│   ├── api/                 # Singular backend (Hono + node:sqlite + Chess.com sync + Stockfish UCI)
+│   ├── web/                 # Next.js 16 PWA website (Insights, Games, Pattern Drill-down, Chessground Workbench)
+│   └── mobile/              # Expo SDK 58 mobile app (iOS / Android / Web with SVG chessboard & charts)
+├── packages/
+│   ├── contracts/           # @zugzwang/contracts (Zod REST schemas & DTOs)
+│   ├── domain/              # @zugzwang/domain (Pure chessops PGN/FEN parser & SRS diagnostic rules)
+│   └── api-client/          # @zugzwang/api-client (Shared typed HTTP SDK)
+└── docs/
+    ├── SRS.md               # Software Requirements Specification
+    └── ARCHITECTURE.md      # System boundaries, API contract, and environment variables
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quick Start
 
-zugzwang/
-├── app/
-│   ├── api/
-│   │   └── games/route.ts      # Fetch & stream Lichess/Chess.com archives
-│   ├── dashboard/page.tsx      # Charts & blunder autopsy breakdown
-│   ├── page.tsx                # Hero / username input
-│   └── layout.tsx
-├── components/
-│   ├── ChessBoard.tsx          # Interactive review board
-│   ├── MetricCards.tsx         # Blunder counts by phase
-│   └── TimeVsEvalChart.tsx     # Recharts scatter/line plot
-├── lib/
-│   ├── chess/
-│   │   ├── engine.ts           # Stockfish worker bridge
-│   │   ├── pgn.ts              # Clock & SAN parser
-│   │   └── diagnostician.ts    # Heuristic root-cause rules
-│   └── types.ts                # Core interfaces
-└── public/
-    └── stockfish/              # WASM & worker engine files
+Install dependencies (requires Node `>=22.13` / `24.x` for `node:sqlite` and `pnpm`):
+
+```bash
+pnpm install
+```
+
+Run the singular backend, Next.js website, and Expo mobile bundler together:
+
+```bash
+pnpm dev
+```
+
+Or launch individual apps:
+
+```bash
+# 1. Singular backend API (http://localhost:4000)
+pnpm dev:api
+
+# 2. Next.js website (http://localhost:3000)
+pnpm dev:web
+
+# 3. Expo mobile app (iOS Simulator / Android Emulator / Expo Go / Web)
+pnpm dev:mobile
+```
+
+## Verification Commands
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm --filter @zugzwang/web build
+pnpm --filter @zugzwang/web lint
+```
